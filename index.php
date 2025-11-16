@@ -158,6 +158,47 @@ function bitweaveToBytes(string $bitweave): string {
     return $bytes;
 }
 
+/**
+ * Converts a raw byte string into an octal format.
+ *
+ * Each byte is converted into a 3-digit octal representation,
+ * with each group separated by a space.
+ *
+ * @param string $bytes The raw byte string to convert.
+ * @return string The octal representation of the input string.
+ */
+function bytesToOctal(string $bytes): string {
+    $octal = '';
+    $len = strlen($bytes);
+    for ($i = 0; $i < $len; $i++) {
+        $octal .= str_pad(decoct(ord($bytes[$i])), 3, '0', STR_PAD_LEFT) . ' ';
+    }
+    return trim($octal);
+}
+
+/**
+ * Converts an octal string back into a raw byte string.
+ *
+ * It removes all whitespace, validates the format, and then converts
+ * each 3-digit group back into its corresponding byte.
+ *
+ * @param string $octal The octal string to convert.
+ * @return string The raw byte string.
+ * @throws Exception If the input string is not a valid octal format.
+ */
+function octalToBytes(string $octal): string {
+    $clean = preg_replace('/\s+/', '', $octal);
+    if (!preg_match('/^[0-7]*$/', $clean) || strlen($clean) % 3 !== 0) {
+        throw new Exception("Invalid octal format");
+    }
+    $bytes = '';
+    $len = strlen($clean);
+    for ($i = 0; $i < $len; $i += 3) {
+        $bytes .= chr(octdec(substr($clean, $i, 3)));
+    }
+    return $bytes;
+}
+
 // --- CSRF token ---
 if (!isset($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -189,13 +230,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (trim($postedText) === '') throw new Exception("Text cannot be empty.");
             if (mb_strlen($password, '8bit') < 12) throw new Exception("Password must be at least 12 characters.");
             if (!hash_equals($password, $confirm)) throw new Exception("Passwords do not match.");
+
+            $encoding = $_POST['encoding'] ?? 'binary';
             $encrypted = encrypt_text($postedText, $password);
-            $result = bytesToBitweave($encrypted);
+
+            if ($encoding === 'octal') {
+                $result = bytesToOctal($encrypted);
+            } else {
+                $result = bytesToBitweave($encrypted);
+            }
+
             $success = "Encoding successful.";
         } elseif ($action === 'decode') {
             if (trim($bitweave) === '') throw new Exception("Bitweave input cannot be empty.");
             if ($password === '') throw new Exception("Password is required.");
-            $bytes = bitweaveToBytes($bitweave);
+
+            // Autodetect format
+            $cleaned_input = preg_replace('/\s+/', '', $bitweave);
+            if (preg_match('/^[01]+$/', $cleaned_input)) {
+                $bytes = bitweaveToBytes($bitweave);
+            } elseif (preg_match('/^[0-7]+$/', $cleaned_input)) {
+                $bytes = octalToBytes($bitweave);
+            } else {
+                throw new Exception("Invalid input format: not binary or octal.");
+            }
+
             $result = decrypt_text($bytes, $password);
             $success = "Decoding successful.";
         } else {
@@ -228,7 +287,7 @@ main{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:860px){.grid{grid-template-columns:1fr}}
 label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:6px}
-textarea,input[type="password"]{width:100%;padding:8px;background:#071428;border:1px solid rgba(255,255,255,0.03);border-radius:8px;color:inherit;font-family:var(--mono);font-size:.94rem;min-height:48px;resize:vertical}
+textarea,input[type="password"],select{width:100%;padding:8px;background:#071428;border:1px solid rgba(255,255,255,0.03);border-radius:8px;color:inherit;font-family:var(--mono);font-size:.94rem;min-height:48px;resize:vertical;appearance:none;}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 button.primary{background:linear-gradient(180deg,var(--accent),#3b82f6);color:#021026;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
 button.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.03);padding:8px 12px;border-radius:8px;cursor:pointer}
@@ -276,6 +335,12 @@ footer{margin-top:12px;color:var(--muted);text-align:center;font-size:.9rem}
 
                     <label for="confirm">Confirm password</label>
                     <input id="confirm" name="confirm" type="password" minlength="12" autocomplete="new-password" placeholder="Repeat password" required>
+
+                    <label for="encoding">Encoding</label>
+                    <select id="encoding" name="encoding">
+                        <option value="binary" selected>Binary (0101s)</option>
+                        <option value="octal">Octal (Base8)</option>
+                    </select>
 
                     <div class="actions">
                         <button type="submit" class="primary"><i class="fa-solid fa-lock" aria-hidden="true"></i> Encode</button>
