@@ -1,77 +1,94 @@
 # Spectral Bitweave Cipher
 
-Spectral Bitweave Cipher is a PHP application for secure text encryption and decryption. It provides a clean, modern web interface for encrypting plaintext into a unique "bitweave" format and decrypting it back, using strong, modern cryptography.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.3-blue)](CONFIGURATION.md)
+[![Security: Libsodium](https://img.shields.io/badge/security-libsodium-green)](SECURITY.md)
 
-The application is designed with security and simplicity in mind, requiring no database or complex setup. All operations are performed in memory, and the results can be downloaded directly from the client's browser, ensuring no sensitive data is stored on the server.
+**Spectral Bitweave Cipher** is an institutional-grade, zero-persistence web application for secure text encryption and decryption.
 
-## Features
+It utilizes modern cryptographic primitives (Argon2id, AES-256-GCM) to transform sensitive plaintext into a portable, visual "Bitweave" format. The system is designed for environments requiring absolute ephemeral state—no database, no file storage, and immediate memory wiping.
 
-- **Strong Cryptography**: Uses `libsodium` for all cryptographic operations, employing Argon2id for key derivation and AES-256-GCM for authenticated encryption.
-- **Separation of Concerns**: The application is structured to separate business logic, presentation, and public assets.
-- **Secure Memory Handling**: Passwords and encryption keys are securely wiped from memory after use.
-- **CSRF Protection**: All form submissions are protected against Cross-Site Request Forgery attacks.
-- **Client-Side Downloads**: Encrypted or decrypted text can be downloaded as a `.txt` file directly from the browser, with a UTF-8 BOM for maximum compatibility.
-- **Human-Readable Ciphertext**: The unique "bitweave" format displays the encrypted bytes as space-separated binary strings, making it easy to copy and paste.
+---
 
-## Directory Structure
+## 📖 Documentation Suite
 
-The application follows a standard directory structure to separate concerns:
+This repository is exhaustively documented. Please refer to the specific guides below:
 
-- `public/`: The web server's document root. Contains the main `index.php`, CSS, and JavaScript files.
-- `src/`: Contains the core PHP application logic, including cryptographic functions.
-- `views/`: Contains the HTML templates.
-- `tests/`: Contains the test suite.
+### Core Architecture
+- **[System Architecture](ARCHITECTURE.md)**: High-level design, MVC pattern, and component breakdown.
+- **[Data Flow](DATA_FLOW.md)**: Visual diagrams of encryption, decryption, and download flows.
+- **[Directory Structure](DIRECTORY_STRUCTURE.md)**: Complete file inventory and responsibilities.
+- **[Security Model](SECURITY.md)**: Cryptographic specifications, threat model, and key management.
 
-## Requirements
+### Operations
+- **[Configuration & Requirements](CONFIGURATION.md)**: PHP extensions, constants, and runtime needs.
+- **[Deployment Guide](DEPLOYMENT.md)**: Server provisioning (Nginx/Apache), SSL, and installation.
+- **[Troubleshooting](TROUBLESHOOTING.md)**: Common errors and resolution steps.
 
-To run this application, your server must meet the following requirements:
+### Governance
+- **[License](LICENSE)**: MIT License terms.
+- **[Third-Party Notices](NOTICE.md)**: Attributions for Libsodium and Font Awesome.
+- **[Security Disclosure](SECURITY_DISCLOSURE.md)**: Vulnerability reporting policy.
+- **[Changelog](CHANGELOG.md)**: Version history.
 
-- **PHP 8.3** or higher.
-- The **`sodium`** PHP extension must be enabled.
-- PHP sessions must be enabled.
+---
 
-## Installation
+## 🚀 Quick Start
 
-1. Clone the repository to your server.
-2. Configure your web server (e.g., Apache, Nginx) to use the `public/` directory as the document root.
-3. Ensure your web server is configured to run PHP and meets the requirements listed above.
-4. That's it! There are no dependencies to install or configuration files to edit.
+### 1. Requirements
+- **PHP 8.3+**
+- **ext-sodium**
+- **ext-session**
 
-## Usage
-
-Navigate to the application's URL in your web browser to access the application.
-
-### How to Encrypt Text
-
-1.  In the **Encode Text** section, enter the plaintext you wish to encrypt.
-2.  Create a strong password (minimum 12 characters) and enter it in the "Password" field.
-3.  Confirm the password in the next field.
-4.  Click the **Encode** button.
-5.  The encrypted result will appear in the "Result" box below, in the bitweave format.
-
-### How to Decrypt Bitweave
-
-1.  In the **Decode Bitweave** section, paste the bitweave string you wish to decrypt.
-2.  Enter the correct password that was used to encrypt the data.
-3.  Click the **Decode** button.
-4.  The original plaintext will appear in the "Result" box.
-
-### Handling the Result
-
-Once a result is generated, you can:
--   Click the **Copy Output** button to copy the text to your clipboard.
--   Click the **Download (client)** button to save the text as a file named `spectral-bitweave.txt`.
-
-## Testing
-
-To run the test suite, execute the following command from the project's root directory:
-
+### 2. Installation
 ```bash
-php tests/tests.php
+git clone https://github.com/your-org/spectral-bitweave.git
+cd spectral-bitweave
+# Configure your web server to point to public/
 ```
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for full details.
 
-## Security Notes
+### 3. Usage
 
--   The security of the encrypted data relies entirely on the strength of the password. A lost password means the data is unrecoverable.
--   The application embeds a unique salt within the encrypted output, so you do not need to store it separately.
--   This tool is designed for manual encryption and decryption of text snippets and is not intended for automated or high-volume cryptographic operations.
+#### Encrypting Text
+1.  Enter plaintext and a strong password (min 12 chars).
+2.  Click **Encode**.
+3.  The system generates a **Bitweave** (a space-separated binary representation of the encrypted bytes).
+4.  Copy the Bitweave or download it as a `.txt` file.
+
+#### Decrypting Bitweave
+1.  Paste the Bitweave string.
+2.  Enter the original password.
+3.  Click **Decode** to retrieve the plaintext.
+
+---
+
+## 🔐 Key Features
+
+| Feature | Description |
+| :--- | :--- |
+| **Zero Persistence** | No database. No disk writes. Data exists only in RAM during the request. |
+| **Modern Crypto** | **Argon2id** for key derivation. **AES-256-GCM** for encryption. |
+| **Memory Hygiene** | Sensitive variables are explicitly wiped using `sodium_memzero`. |
+| **Bitweave Format** | Visual, copy-paste friendly binary representation (`01010101 10101010...`). |
+| **Client-Side IO** | File downloads are generated in the browser (JS) to avoid server-side temporary files. |
+| **UTF-8 BOM** | Generated files include the Byte Order Mark for maximum Windows/Notepad compatibility. |
+
+---
+
+## ⚠️ Limitations & Disclaimer
+
+-   **Password Recovery**: There is **no** "forgot password" feature. If you lose the password, the data is mathematically unrecoverable.
+-   **Transport Security**: This application **must** be served over HTTPS in production to prevent man-in-the-middle attacks.
+-   **Ephemeral Nature**: Refreshing the page clears all state. Unsaved work is lost immediately.
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions that adhere to the project's security and documentation standards.
+Please review **[ARCHITECTURE.md](ARCHITECTURE.md)** before submitting Pull Requests.
+
+---
+
+*Documentation generated by SCRIBE.*
